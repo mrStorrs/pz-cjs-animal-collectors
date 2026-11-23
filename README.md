@@ -15,8 +15,8 @@ One machine of each type can operate per zone.
 The first production sample is taken at construction. For new animals or a new
 zone, the first opening establishes a baseline. Later openings calculate the
 elapsed game time at half the estimated manual rate and retain fractional yield
-for solid goods. Each Husbandry level adds 2% to the opener's yield. Level 10
-raises the base efficiency from 50% to 60%.
+for solid goods. Each Husbandry level adds 2 percentage points to the opener's
+efficiency, from 50% at level 0 to 70% at level 10.
 
 The freezer counts eligible adult females with a compatible adult male in the
 same zone. Each female contributes based on vanilla litter size and gestation

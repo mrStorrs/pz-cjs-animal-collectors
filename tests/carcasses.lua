@@ -48,8 +48,8 @@ Carcasses.sample(state, {male, first}, 578, 0.5)
 assert(stock[key] == 9)
 Carcasses.sample(state, {male, first, second}, 866, 0.5)
 assert(stock[key] == 12)
-Carcasses.sample(state, {male, first, second}, 1106, 0.6)
-assert(stock[key] == 18.6)
+Carcasses.sample(state, {male, first, second}, 1106, 0.7)
+assert(math.abs(stock[key] - 19.7) < 1e-9)
 
 local creations, stored = 0, 0
 local freezer = {
@@ -76,5 +76,5 @@ IsoDeadBody = {new = function(_, _, placeInWorld)
 end}
 assert(Carcasses.store({}, machine, stock) == 2)
 assert(creations == 2 and Carcasses.store({}, machine, stock) == 0)
-assert(math.abs(stock[key] - 16.6) < 1e-9)
+assert(math.abs(stock[key] - 17.7) < 1e-9)
 print("Carcass courtship, first litter, multiple females, missed observations, skill scaling and freezer capacity passed")

@@ -200,17 +200,21 @@ assert(tank.amount == 40 and not milkState.stock.CowMilk)
 tank.amount = 0
 Collectors.open(player, milk)
 assert(tank.amount == 0)
+player.skill = 5
+hour = 269
+Collectors.open(player, milk)
+assert(math.abs(tank.amount - 1.2) < 1e-9)
 player.skill = 10
 hour = 274
 Collectors.open(player, milk)
-assert(math.abs(tank.amount - 2.4) < 1e-9)
+assert(math.abs(tank.amount - 2.6) < 1e-9)
 player.skill = 0
 Collectors.open(player, wool)
 assert(contents["Base.WoolRaw"] == 3 and woolState.stock["Base.WoolRaw"] == 0.75)
 hour = 276
 cow.dead = true
 Collectors.open(player, milk)
-assert(math.abs(tank.amount - 2.4) < 1e-9)
+assert(math.abs(tank.amount - 2.6) < 1e-9)
 cow.dead = false
 
 month, day = 4, 30

@@ -264,7 +264,8 @@ function Collectors.open(player, object)
         return
     end
     if state.zone == zone:getId() then
-        sample(state, zone, now, baseEfficiency * (1 + player:getPerkLevel(Perks.Husbandry) * 0.02))
+        local efficiency = baseEfficiency + player:getPerkLevel(Perks.Husbandry) * 0.02
+        sample(state, zone, now, efficiency)
     else
         state.zone = zone:getId()
         state.placed = now
