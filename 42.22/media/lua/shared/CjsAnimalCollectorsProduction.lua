@@ -8,11 +8,7 @@ local monthLengths = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31}
 
 local function production(animal, kind)
     local data = animal:getData()
-    if kind == "milk" then
-        if animal:canBeMilked() and data:canHaveMilk() then
-            return animal:getBreed():getMilkType(), data:getMilkInc()
-        end
-    elseif kind == "feathers" then
+    if kind == "feathers" then
         return animal:getFeatherItem(), 0.01
     elseif kind == "manure" then
         local definition = AnimalDefinitions.animals[animal:getAnimalType()]
@@ -99,10 +95,6 @@ local function sampleAnimal(state, animal, zoneId, now, calendar, efficiency, ki
                 elapsed = phase - previous.phase
             end
             effectiveRate = math.min(rate, previous.rate)
-        elseif kind == "milk" and not item then
-            local hoursSinceMilking = animal:getData():getLastTimeMilkedInHour() * 24
-            local dryHours = hoursSinceMilking - 21 * 24
-            if dryHours >= 0 then elapsed = now - dryHours - previous.hour end
         end
         if elapsed > 0 and effectiveRate > 0 then
             local product = previous.item
@@ -179,6 +171,31 @@ local function milkTank(object)
     return tank
 end
 
+local milkRegistry = "CjsAnimalCollectorsMilk"
+
+local function milkCollector(object, zone)
+    local square = object:getSquare()
+    local zones = ModData.getOrCreate(milkRegistry)
+    local id = zone:getId()
+    local record = zones[id]
+    if type(record) ~= "table" or record.x ~= square:getX()
+        or record.y ~= square:getY() or record.z ~= square:getZ() then
+        record = {x = square:getX(), y = square:getY(), z = square:getZ(), milk = {}, total = 0}
+        zones[id] = record
+    end
+    return record
+end
+
+local function removeMilkCollector(object, state)
+    local zones = ModData.get(milkRegistry)
+    local square = object:getSquare()
+    local record = zones and zones[state.zone]
+    if square and type(record) == "table" and record.x == square:getX()
+        and record.y == square:getY() and record.z == square:getZ() then
+        zones[state.zone] = nil
+    end
+end
+
 local function create(params, kind)
     local object = params.thumpable
     local square = object:getSquare()
@@ -199,7 +216,11 @@ local function create(params, kind)
     local zone = Collectors.zoneAt(square)
     if zone and getRegistration(object, state, zone) then
         state.zone = zone:getId()
-        if kind ~= "carcass" then sample(state, zone, state.placed, 0) end
+        if kind == "milk" then
+            milkCollector(object, zone)
+        elseif kind ~= "carcass" then
+            sample(state, zone, state.placed, 0)
+        end
     end
 end
 
@@ -260,6 +281,38 @@ function Collectors.open(player, object)
         return
     end
     local efficiency = baseEfficiency + player:getPerkLevel(Perks.Husbandry) * 0.02
+    if state.kind == "milk" then
+        if state.zone ~= zone:getId() then removeMilkCollector(object, state) end
+        state.zone = zone:getId()
+        if CjsAnimalCollectorsBridge and CjsAnimalCollectorsBridge.available() then
+            local record = milkCollector(object, zone)
+            if type(record.milk) ~= "table" or type(record.total) ~= "number"
+                or record.total ~= record.total or record.total < 0 or record.total == math.huge then
+                print("[CJS Animal Collectors] Invalid saved milk record for zone " .. tostring(state.zone))
+                return milkTank(object)
+            end
+            for milkType, quantity in pairs(record.milk) do
+                if type(milkType) ~= "string" or type(quantity) ~= "number"
+                    or quantity ~= quantity or quantity < 0 or quantity == math.huge then
+                    print("[CJS Animal Collectors] Invalid saved milk quantity for zone " .. tostring(state.zone))
+                    return milkTank(object)
+                end
+            end
+            local animals = zone:getAnimalsInZone():iterator()
+            while animals:hasNext() do
+                CjsAnimalCollectorsBridge.collectMilk(animals:next())
+            end
+            for milkType, quantity in pairs(record.milk) do
+                state.stock[milkType] = (state.stock[milkType] or 0) + quantity * efficiency
+            end
+            record.milk = {}
+            record.total = 0
+        else
+            player:Say(getText("ContextMenu_CjsAnimalCollectors_MilkingUnavailable"))
+            return milkTank(object)
+        end
+        return storeMilk(player, object, state)
+    end
     if state.kind == "carcass" then
         if state.zone ~= zone:getId() then Carcasses.remove(object, state) end
         state.zone = zone:getId()
@@ -281,7 +334,6 @@ function Collectors.open(player, object)
         sample(state, zone, now, 0)
     end
 
-    if state.kind == "milk" then return storeMilk(player, object, state) end
     local inventory = player:getInventory()
     local taken = 0
     local ready = false
@@ -341,6 +393,11 @@ if Events then
     Events.OnObjectAboutToBeRemoved.Add(function(object)
         if not instanceof(object, "IsoThumpable") or not object:hasModData() then return end
         local state = Collectors.machine(object)
-        if state and state.kind == "carcass" then Carcasses.remove(object, state) end
+        if not state then return end
+        if state.kind == "carcass" then
+            Carcasses.remove(object, state)
+        elseif state.kind == "milk" then
+            removeMilkCollector(object, state)
+        end
     end)
 end

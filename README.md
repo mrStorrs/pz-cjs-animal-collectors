@@ -6,7 +6,7 @@ One machine of each type can operate per zone.
 
 | Machine | Output |
 | --- | --- |
-| Milk Collector | A 40 L tank of native milk. Opening fills the tank and brings up the vanilla fluid transfer panel. Milk from different species in one tank mixes. Any new milk above the tank's capacity is lost. |
+| Milk Collector | A 40 L tank of milk drawn from the animals. Opening fills the tank and brings up the vanilla fluid transfer panel. Milk from different species in one tank mixes. Any new milk above the tank's capacity is lost. |
 | Egg Collector | Unfertilized eggs, including from birds inside a hutch. |
 | Wool Collector | Raw wool. |
 | Feather and Manure Collector | Feathers and manure at the animals' expected drop rates. |
@@ -29,13 +29,18 @@ freezer's restock action pays the operator's normal collection efficiency
 from the recorded offspring.
 
 ZombieBuddy and NeatUI Framework are required. Approve the collector's Java
-module at startup to enable the butchering toggle.
+module at startup to enable butchering and automatic milking.
 
-Milk, eggs, wool, feathers and manure use an estimate based on the animals present at each opening.
-They cannot reconstruct every change between observations. Vanilla harvesting
-still works separately. The milk collector leaves udders alone and follows the
-vanilla dry-up timer. Existing milk collectors gain a tank the next time they
-are opened.
+The milk collector drains real udders during vanilla's hourly milk update,
+including when the game catches up an unloaded pen. It keeps the regular
+Husbandry share, discards overflow, and resets the same time-since-milking
+clock that the manual action uses. Milk drained by the machine is gone from
+the udder. The collector skips mothers with nursing young. Open an existing
+collector once after upgrading to start automatic milking and attach a tank
+if it does not already have one.
+
+Eggs, wool, feathers and manure use an estimate based on the animals present at
+each opening and have their own vanilla harvesting paths.
 
 The collectors use no periodic scans. The freezer intercepts the native
 birth and hatch calls and creates at most eight carcasses per restock. The

@@ -18,5 +18,6 @@
     "ContextMenu_CjsAnimalCollectors_ButcheringOff": "Butchering is off. Normal births are enabled.",
     "ContextMenu_CjsAnimalCollectors_BridgeUnavailable": "Approve the ZombieBuddy module to enable butchering.",
     "ContextMenu_CjsAnimalCollectors_FreezerItems": "Freezer contents: %1 items",
-    "ContextMenu_CjsAnimalCollectors_Restock": "Restock freezer"
+    "ContextMenu_CjsAnimalCollectors_Restock": "Restock freezer",
+    "ContextMenu_CjsAnimalCollectors_MilkingUnavailable": "Approve the ZombieBuddy module to enable automatic milking."
 }

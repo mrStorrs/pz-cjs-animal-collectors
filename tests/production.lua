@@ -53,7 +53,24 @@ function getCell()
 end
 DesignationZoneAnimal = {getZone = function(x) return squares[x].zone end}
 local registry = {}
-ModData = {getOrCreate = function() return registry end}
+ModData = {
+    get = function(key) return registry[key] end,
+    getOrCreate = function(key)
+        registry[key] = registry[key] or {}
+        return registry[key]
+    end,
+}
+CjsAnimalCollectorsBridge = {
+    available = function() return true end,
+    collectMilk = function(animal)
+        if not animal.udder or animal.dead then return end
+        local record = registry.CjsAnimalCollectorsMilk[zone.id]
+        local collected = math.min(animal.udder, 80 - record.total)
+        record.milk.CowMilk = (record.milk.CowMilk or 0) + collected
+        record.total = record.total + collected
+        animal.udder = 0
+    end,
+}
 function getText(key) return key end
 function instanceItem(itemType) return itemType end
 
@@ -63,13 +80,10 @@ AnimalDefinitions = {animals = {
     turkeyhen = {eggType = "Base.TurkeyEgg", minClutchSize = 9, maxClutchSize = 16, layEggPeriodStart = 5},
 }}
 local function animal(kind)
-    local result = {kind = kind, modData = {}, zone = zone, activeMilk = true, hoursSinceMilking = 0}
+    local result = {kind = kind, modData = {}, zone = zone}
     local data = {
-        canHaveMilk = function() return result.activeMilk end,
-        getMilkInc = function() return 0.4 end,
         getWoolInc = function() return 0.25 end,
         haveLayingEggPeriod = function() return kind == "turkeyhen" end,
-        getLastTimeMilkedInHour = function() return result.hoursSinceMilking / 24 end,
     }
     local breed = {
         getMilkType = function() return "CowMilk" end,
@@ -189,12 +203,13 @@ zone.animals = {cow, ewe, turkey}
 local milk, milkState = build("milk", 3, zone)
 local wool, woolState = build("wool", 4, zone)
 hour = 264
+cow.udder = 8
 local tank = Collectors.open(player, milk)
-assert(tank.amount == 4 and not milkState.stock.CowMilk and tank.locked)
+assert(tank.amount == 4 and cow.udder == 0 and not milkState.stock.CowMilk and tank.locked)
 Collectors.open(player, milk)
 assert(tank.amount == 4)
 tank.amount = 39
-milkState.stock.CowMilk = 700
+cow.udder = 120
 Collectors.open(player, milk)
 assert(tank.amount == 40 and not milkState.stock.CowMilk)
 tank.amount = 0
@@ -202,10 +217,12 @@ Collectors.open(player, milk)
 assert(tank.amount == 0)
 player.skill = 5
 hour = 269
+cow.udder = 2
 Collectors.open(player, milk)
 assert(math.abs(tank.amount - 1.2) < 1e-9)
 player.skill = 10
 hour = 274
+cow.udder = 2
 Collectors.open(player, milk)
 assert(math.abs(tank.amount - 2.6) < 1e-9)
 player.skill = 0
@@ -234,8 +251,11 @@ zone.animals = {newcomer}
 Collectors.open(player, milk)
 tank.amount = 0
 hour = hour + 30 * 24
-newcomer.activeMilk = false
-newcomer.hoursSinceMilking = 30 * 24
+for _ = 1, 22 do
+    newcomer.udder = 4
+    CjsAnimalCollectorsBridge.collectMilk(newcomer)
+end
+assert(newcomer.udder == 0 and registry.CjsAnimalCollectorsMilk[zone.id].total == 80)
 Collectors.open(player, milk)
 assert(tank.amount == 40 and not milkState.stock.CowMilk)
 Collectors.open(player, milk)
