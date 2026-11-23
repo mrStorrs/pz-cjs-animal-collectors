@@ -124,15 +124,12 @@ local function sample(state, zone, now, efficiency)
     local zoneId = zone:getId()
     local animals = zone:getAnimalsInZone():iterator()
     local kind = state.kind
-    local needsHutches = kind == "eggs" or kind == "carcass"
+    local needsHutches = kind == "eggs"
     local calendar = kind == "eggs" and getGameTime():getCalender()
     local seen = needsHutches and {}
-    local breedingAnimals = kind == "carcass" and {}
 
     local function sampleOne(animal)
-        if breedingAnimals then
-            breedingAnimals[#breedingAnimals + 1] = animal
-        elseif kind == "byproducts" then
+        if kind == "byproducts" then
             sampleAnimal(state, animal, zoneId, now, nil, efficiency, "feathers")
             sampleAnimal(state, animal, zoneId, now, nil, efficiency, "manure")
         else
@@ -167,7 +164,6 @@ local function sample(state, zone, now, efficiency)
             end
         end
     end
-    if breedingAnimals then Carcasses.sample(state, breedingAnimals, now, efficiency) end
 end
 
 local function milkTank(object)
@@ -203,7 +199,7 @@ local function create(params, kind)
     local zone = Collectors.zoneAt(square)
     if zone and getRegistration(object, state, zone) then
         state.zone = zone:getId()
-        sample(state, zone, state.placed, 0)
+        if kind ~= "carcass" then sample(state, zone, state.placed, 0) end
     end
 end
 
@@ -263,17 +259,11 @@ function Collectors.open(player, object)
         player:Say(getText("ContextMenu_CjsAnimalCollectors_Occupied"))
         return
     end
-    if state.zone == zone:getId() then
-        local efficiency = baseEfficiency + player:getPerkLevel(Perks.Husbandry) * 0.02
-        sample(state, zone, now, efficiency)
-    else
-        state.zone = zone:getId()
-        state.placed = now
-        sample(state, zone, now, 0)
-    end
-
-    if state.kind == "milk" then return storeMilk(player, object, state) end
+    local efficiency = baseEfficiency + player:getPerkLevel(Perks.Husbandry) * 0.02
     if state.kind == "carcass" then
+        if state.zone ~= zone:getId() then Carcasses.remove(object, state) end
+        state.zone = zone:getId()
+        Carcasses.accrue(Carcasses.policy(zone, object), state.stock, efficiency)
         local added = Carcasses.store(player, object, state.stock)
         if added > 0 then
             player:Say(getText("ContextMenu_CjsAnimalCollectors_CarcassesStored", added))
@@ -283,6 +273,15 @@ function Collectors.open(player, object)
         return
     end
 
+    if state.zone == zone:getId() then
+        sample(state, zone, now, efficiency)
+    else
+        state.zone = zone:getId()
+        state.placed = now
+        sample(state, zone, now, 0)
+    end
+
+    if state.kind == "milk" then return storeMilk(player, object, state) end
     local inventory = player:getInventory()
     local taken = 0
     local ready = false
@@ -301,4 +300,47 @@ function Collectors.open(player, object)
     else
         player:Say(getText("ContextMenu_CjsAnimalCollectors_Empty"))
     end
+end
+
+
+function Collectors.isButchering(object)
+    local square = object:getSquare()
+    local zone = square and Collectors.zoneAt(square)
+    local policy = zone and Carcasses.policy(zone, object)
+    return policy and policy.enabled == true
+end
+
+function Collectors.setButchering(player, object, enabled)
+    if not CjsAnimalCollectorsBridge or not CjsAnimalCollectorsBridge.available() then return false end
+    local state = Collectors.machine(object)
+    if not state or state.kind ~= "carcass" then return false end
+    local zone = Collectors.zoneAt(object:getSquare())
+    if not zone then
+        player:Say(getText("ContextMenu_CjsAnimalCollectors_NoZone"))
+        return false
+    end
+    if not getRegistration(object, state, zone) then
+        player:Say(getText("ContextMenu_CjsAnimalCollectors_Occupied"))
+        return false
+    end
+    if state.zone ~= zone:getId() then Carcasses.remove(object, state) end
+    state.zone = zone:getId()
+    Carcasses.setEnabled(zone, object, enabled)
+    return true
+end
+
+function Collectors.canReach(player, object)
+    local square = object:getSquare()
+    local playerSquare = player:getSquare()
+    return square and playerSquare and object:getObjectIndex() >= 0 and not player:getVehicle()
+        and square:getZ() == playerSquare:getZ() and playerSquare:DistToProper(square) < 2
+        and playerSquare:canReachTo(square)
+end
+
+if Events then
+    Events.OnObjectAboutToBeRemoved.Add(function(object)
+        if not instanceof(object, "IsoThumpable") or not object:hasModData() then return end
+        local state = Collectors.machine(object)
+        if state and state.kind == "carcass" then Carcasses.remove(object, state) end
+    end)
 end

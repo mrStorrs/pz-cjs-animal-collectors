@@ -8,8 +8,15 @@
     "ContextMenu_CjsAnimalCollectors_NeedSpace": "Make some space in your inventory.",
     "ContextMenu_CjsAnimalCollectors_Empty": "Nothing is ready to collect yet.",
     "ContextMenu_CjsAnimalCollectors_Byproducts": "Open feather and manure collector",
-    "ContextMenu_CjsAnimalCollectors_Carcass": "Restock carcass freezer",
+    "ContextMenu_CjsAnimalCollectors_Carcass": "Open carcass freezer",
     "ContextMenu_CjsAnimalCollectors_CarcassesStored": "Added %1 carcasses to the freezer.",
     "ContextMenu_CjsAnimalCollectors_FreezerWaiting": "No carcasses ready or the freezer is full.",
-    "ContextMenu_CjsAnimalCollectors_MilkTank": "Milk tank: %1 / %2 L."
+    "ContextMenu_CjsAnimalCollectors_MilkTank": "Milk tank: %1 / %2 L.",
+    "ContextMenu_CjsAnimalCollectors_FreezerTitle": "Carcass Freezer",
+    "ContextMenu_CjsAnimalCollectors_ToggleButchering": "Toggle butchering mode for this zone",
+    "ContextMenu_CjsAnimalCollectors_ButcheringOn": "Butchering is on. Offspring go to the freezer.",
+    "ContextMenu_CjsAnimalCollectors_ButcheringOff": "Butchering is off. Normal births are enabled.",
+    "ContextMenu_CjsAnimalCollectors_BridgeUnavailable": "Approve the ZombieBuddy module to enable butchering.",
+    "ContextMenu_CjsAnimalCollectors_FreezerItems": "Freezer contents: %1 items",
+    "ContextMenu_CjsAnimalCollectors_Restock": "Restock freezer"
 }

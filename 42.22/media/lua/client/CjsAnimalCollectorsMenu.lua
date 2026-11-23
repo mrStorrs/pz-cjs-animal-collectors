@@ -2,17 +2,20 @@ require "TimedActions/ISBaseTimedAction"
 require "CjsAnimalCollectorsProduction"
 
 local Collectors = require "CjsAnimalCollectors"
+local FreezerPanel = require "CjsAnimalCollectorsFreezerPanel"
 local OpenCollector = ISBaseTimedAction:derive("CjsOpenAnimalCollector")
 
 function OpenCollector:isValid()
-    local square = self.machine:getSquare()
-    local playerSquare = self.character:getSquare()
-    return square and playerSquare and self.machine:getObjectIndex() >= 0 and not self.character:getVehicle()
-        and square:getZ() == playerSquare:getZ() and playerSquare:DistToProper(square) < 2
-        and playerSquare:canReachTo(square)
+    return Collectors.canReach(self.character, self.machine)
 end
 
 function OpenCollector:perform()
+    local state = Collectors.machine(self.machine)
+    if state and state.kind == "carcass" then
+        ISBaseTimedAction.perform(self)
+        FreezerPanel.open(self.character, self.machine)
+        return
+    end
     local tank = Collectors.open(self.character, self.machine)
     ISBaseTimedAction.perform(self)
     if tank then ISFluidContainerMenu.transferFluids(self.character, tank) end

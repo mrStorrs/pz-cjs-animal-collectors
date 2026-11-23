@@ -1,77 +1,35 @@
 local Carcasses = {}
+local storeKey = "CjsAnimalCollectorsBirths"
 
-local function breeder(animal)
-    return not animal:isBaby() and not animal:isGeriatric() and animal:getHealth() >= 0.5
-        and animal:getData():getDaysSurvived() >= animal:getMinAgeForBaby()
+local function sameMachine(policy, object)
+    local square = object:getSquare()
+    return square and policy.x == square:getX() and policy.y == square:getY() and policy.z == square:getZ()
 end
 
-local function breedingRate(animal, definition)
-    local eggs = animal:getEggsPerDay()
-    if eggs > 0 then
-        local delay = definition.timeToHatch or 0
-        if delay <= 0 then return 0, 0, 0 end
-        if animal:getData():haveLayingEggPeriod() and definition.maxClutchSize then
-            local gene = animal:getUsedGene("eggClutch")
-            local clutch = math.floor(definition.maxClutchSize * (gene and gene:getCurrentValue() or 1))
-            return math.min(clutch, eggs * 31) / (365 * 24), delay, 1
-        end
-        return eggs / 24, delay, 1
-    end
-
-    local data = animal:getData()
-    local adef = animal:getAdef()
-    local delay = data:getPregnantPeriod() * 24
-    local cycle = delay + data:getTimeBeforeNextPregnancy() * 24
-    local litter = (adef:getMinBaby() + adef:getMaxBaby()) / 2
-    local startMonth, endMonth = definition.matingPeriodStart, definition.matingPeriodEnd
-    if SandboxVars.AnimalMatingSeason and startMonth and endMonth and startMonth > 0 and endMonth > 0 then
-        local activeMonths = (endMonth - startMonth) % 12
-        -- Pregnancies continue outside mating season. The off-season adds waiting, not slower gestation.
-        if activeMonths > 0 then
-            cycle = math.max(cycle, 365 * 24 / math.max(1, activeMonths * (365 / 12) * 24 / cycle))
-        end
-    end
-    return litter / cycle, delay, litter
+function Carcasses.policy(zone, object)
+    local zones = ModData.get(storeKey)
+    local policy = zones and zones[zone:getId()]
+    if type(policy) == "table" and sameMachine(policy, object) then return policy end
 end
 
-function Carcasses.sample(state, animals, now, efficiency)
-    local definitions = AnimalDefinitions.animals
-    local mates = {}
-    for _, animal in ipairs(animals) do
-        local definition = definitions[animal:getAnimalType()]
-        if definition and definition.mate and not animal:isFemale() and breeder(animal) then
-            mates[definition.mate] = true
+function Carcasses.setEnabled(zone, object, enabled)
+    local policy = Carcasses.policy(zone, object)
+    if not policy and enabled then
+        local square = object:getSquare()
+        policy = {x = square:getX(), y = square:getY(), z = square:getZ(), births = {}}
+        ModData.getOrCreate(storeKey)[zone:getId()] = policy
+    end
+    if policy then policy.enabled = enabled end
+end
+
+function Carcasses.accrue(policy, stock, efficiency)
+    if not policy or type(policy.births) ~= "table" then return end
+    for product, count in pairs(policy.births) do
+        if type(product) == "string" and type(count) == "number" and count > 0 and count < math.huge then
+            stock[product] = (stock[product] or 0) + count * efficiency
         end
     end
-    local key = "CjsAnimalCollectorsCarcass"
-    for _, animal in ipairs(animals) do
-        local animalType = animal:getAnimalType()
-        local definition = definitions[animalType]
-        local modData = animal:getModData()
-        if definition and definition.babyType and mates[animalType] and animal:isFemale() and breeder(animal) then
-            local rate, gestation, firstLitter = breedingRate(animal, definition)
-            local output = definition.babyType .. ":" .. animal:getBreed():getName()
-            local previous = modData[key]
-            if type(previous) ~= "table" or previous.zone ~= state.zone or previous.output ~= output
-                or type(previous.hour) ~= "number" or type(previous.ready) ~= "number"
-                or previous.hour ~= state.lastCarcassSample or previous.hour < state.placed or previous.hour > now then
-                modData[key] = {zone = state.zone, output = output, hour = now, ready = now + gestation}
-            else
-                if now >= previous.ready and rate > 0 then
-                    local elapsed = now - math.max(previous.hour, previous.ready)
-                    local first = previous.hour < previous.ready and firstLitter or 0
-                    local quantity = (first + elapsed * rate) * efficiency
-                    if quantity > 0 then
-                        state.stock[output] = (state.stock[output] or 0) + quantity
-                    end
-                end
-                previous.hour = now
-            end
-        elseif modData[key] then
-            modData[key] = nil
-        end
-    end
-    state.lastCarcassSample = now
+    policy.births = {}
 end
 
 function Carcasses.store(player, object, stock)
@@ -98,6 +56,14 @@ function Carcasses.store(player, object, stock)
         end
     end
     return taken
+end
+
+function Carcasses.remove(object, machineState)
+    local zones = ModData.get(storeKey)
+    local policy = zones and zones[machineState.zone]
+    if type(policy) == "table" and sameMachine(policy, object) then
+        zones[machineState.zone] = nil
+    end
 end
 
 return Carcasses

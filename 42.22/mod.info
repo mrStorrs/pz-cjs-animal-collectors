@@ -5,3 +5,7 @@ poster=poster.png
 author=CJ Storrs
 pack=CjsAnimalCollectors
 tiledef=CjsAnimalCollectors 7802
+require=\ZombieBuddy,\NeatUI_Framework
+javaJarFile=media/java/cjsAnimalCollectors.jar
+javaPkgName=com.cjstorrs.animalcollectors
+ZBVersionMin=2.3.4
