@@ -1,0 +1,26 @@
+module Base
+{
+    xuiSkin default
+    {
+        entity ES_CjsMilkCollector
+        {
+            LuaWindowClass = ISEntityWindow,
+            DisplayName = Milk Collector,
+            Icon = Build_CrateMetal,
+        }
+
+        entity ES_CjsEggCollector
+        {
+            LuaWindowClass = ISEntityWindow,
+            DisplayName = Egg Collector,
+            Icon = Build_CrateWood,
+        }
+
+        entity ES_CjsWoolCollector
+        {
+            LuaWindowClass = ISEntityWindow,
+            DisplayName = Wool Collector,
+            Icon = Build_CrateWood,
+        }
+    }
+}

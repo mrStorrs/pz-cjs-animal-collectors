@@ -1,0 +1,12 @@
+{
+    "ContextMenu_CjsAnimalCollectors_Milk": "Open milk collector",
+    "ContextMenu_CjsAnimalCollectors_Eggs": "Open egg collector",
+    "ContextMenu_CjsAnimalCollectors_Wool": "Open wool collector",
+    "ContextMenu_CjsAnimalCollectors_NoZone": "This collector needs to be inside an animal zone.",
+    "ContextMenu_CjsAnimalCollectors_Occupied": "A collector of this type is already active in this zone.",
+    "ContextMenu_CjsAnimalCollectors_TookMilk": "Collected %1 L of milk.",
+    "ContextMenu_CjsAnimalCollectors_TookItems": "Collected %1 items.",
+    "ContextMenu_CjsAnimalCollectors_NeedVessel": "Bring an empty or compatible milk container.",
+    "ContextMenu_CjsAnimalCollectors_NeedSpace": "Make some space in your inventory.",
+    "ContextMenu_CjsAnimalCollectors_Empty": "Nothing is ready to collect yet."
+}

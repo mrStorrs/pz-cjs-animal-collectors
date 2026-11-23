@@ -1,0 +1,7 @@
+name=CJS Animal Collectors
+id=cjsAnimalCollectors
+description=Build collectors that gather milk, eggs, and wool from animal zones at half the manual production rate.
+poster=poster.png
+author=CJ Storrs
+pack=CjsAnimalCollectors
+tiledef=CjsAnimalCollectors 7802

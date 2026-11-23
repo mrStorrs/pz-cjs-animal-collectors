@@ -1,0 +1,115 @@
+module CjsAnimalCollectors
+{
+    entity MilkCollector
+    {
+        component UiConfig
+        {
+            xuiSkin = default,
+            entityStyle = ES_CjsMilkCollector,
+            uiEnabled = false,
+        }
+        component SpriteConfig
+        {
+            OnCreate = CjsAnimalCollectorBuild.milk,
+            face E
+            {
+                layer
+                {
+                    row = cjs_animal_collectors_01_0,
+                }
+            }
+        }
+        component CraftRecipe
+        {
+            timedAction = BuildMetalStructureMedium,
+            time = 100,
+            SkillRequired = MetalWelding:3,
+            xpAward = MetalWelding:15,
+            category = Farming,
+            Tags = Welding,
+            Tooltip = Tooltip_CjsMilkCollector,
+            inputs
+            {
+                item 4 [Base.BlowTorch] flags[DontRecordInput],
+                item 2 [Base.SheetMetal],
+                item 1 [Base.Pipe],
+                item 4 [Base.WeldingRods] flags[DontRecordInput],
+            }
+        }
+    }
+
+    entity EggCollector
+    {
+        component UiConfig
+        {
+            xuiSkin = default,
+            entityStyle = ES_CjsEggCollector,
+            uiEnabled = false,
+        }
+        component SpriteConfig
+        {
+            OnCreate = CjsAnimalCollectorBuild.eggs,
+            face S
+            {
+                layer
+                {
+                    row = cjs_animal_collectors_01_1,
+                }
+            }
+        }
+        component CraftRecipe
+        {
+            timedAction = BuildWoodenStructureMedium,
+            time = 100,
+            SkillRequired = Woodwork:2,
+            xpAward = Woodwork:15,
+            category = Farming,
+            Tags = Carpentry,
+            Tooltip = Tooltip_CjsEggCollector,
+            inputs
+            {
+                item 1 tags[base:hammer] mode:keep flags[Prop1;MayDegradeVeryLight],
+                item 4 [Base.Plank],
+                item 4 [Base.Nails],
+            }
+        }
+    }
+
+    entity WoolCollector
+    {
+        component UiConfig
+        {
+            xuiSkin = default,
+            entityStyle = ES_CjsWoolCollector,
+            uiEnabled = false,
+        }
+        component SpriteConfig
+        {
+            OnCreate = CjsAnimalCollectorBuild.wool,
+            face S
+            {
+                layer
+                {
+                    row = cjs_animal_collectors_01_2,
+                }
+            }
+        }
+        component CraftRecipe
+        {
+            timedAction = BuildWoodenStructureMedium,
+            time = 100,
+            SkillRequired = Woodwork:3,
+            xpAward = Woodwork:15,
+            category = Farming,
+            Tags = Carpentry,
+            Tooltip = Tooltip_CjsWoolCollector,
+            inputs
+            {
+                item 1 tags[base:hammer] mode:keep flags[Prop1;MayDegradeVeryLight],
+                item 5 [Base.Plank],
+                item 5 [Base.Nails],
+                item 1 [Base.Twine],
+            }
+        }
+    }
+}
