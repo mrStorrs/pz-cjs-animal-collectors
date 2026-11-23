@@ -1,30 +1,36 @@
 # CJS Animal Collectors
 
-Project Zomboid 42.22 single-player mod. In the Farming build category, place
-a Milk Collector, Egg Collector, or Wool Collector inside a designated animal
-zone. Right-click the collector and select **Open** to collect its output.
-Bring a suitable empty or partially filled vessel for milk. Eggs and wool
-go into your inventory. Anything you cannot carry stays available for later.
+Single-player mod for Project Zomboid 42.22. Build the machines under Farming
+inside a designated animal zone. Right-click the collector to run its catch-up.
+One machine of each type can operate per zone.
 
-The first sample starts when the collector is built. For new animals or a new
-zone, the first opening starts their production. Later openings use the
-elapsed game time and credit half of the estimated manual yield. The milk
-and wool rates come from each animal. Eggs use the animal's laying rate and
-clutch limit during its laying season when applicable. The collector stores
-fractional yield and splits different products by their vanilla item or fluid.
-Eggs collected here are unfertilized.
+| Machine | Output |
+| --- | --- |
+| Milk Collector | A 40 L tank of native milk. Opening fills the tank and brings up the vanilla fluid transfer panel. Milk from different species in one tank mixes. Any new milk above the tank's capacity is lost. |
+| Egg Collector | Unfertilized eggs, including from birds inside a hutch. |
+| Wool Collector | Raw wool. |
+| Feather and Manure Collector | Feathers and manure at the animals' expected drop rates. |
+| Carcass Freezer | Whole young animal carcasses in a normal freezer inventory. Use **Restock carcass freezer** to calculate output. The freezer stops adding carcasses at 32 items or the vanilla 100-weight limit. It needs electricity to keep its contents frozen. |
 
-Collectors estimate the time between observations using animals still in that
-zone. They can't reconstruct when an animal temporarily left or its production
-changed while nobody was there. Stock already accrued belongs to the machine.
-Only one collector of each type can run per zone. A spare can take over once
-the original has been removed and its tile has loaded.
+The first production sample is taken at construction. For new animals or a new
+zone, the first opening establishes a baseline. Later openings calculate the
+elapsed game time at half the estimated manual rate and retain fractional yield
+for solid goods. Each Husbandry level adds 2% to the opener's yield. Level 10
+raises the base efficiency from 50% to 60%.
 
-Collectors calculate their own yield. Vanilla animal simulation and manual
-harvesting still run separately. The milk collector leaves the udder alone
-and follows the vanilla dry-up timer. Keep animals fed and watered so they
-stay productive. Collectors do not produce meat, manure, or feathers.
+The freezer counts eligible adult females with a compatible adult male in the
+same zone. Each female contributes based on vanilla litter size and gestation
+and recovery times, or laying and incubation for birds. It averages seasonal
+breeding limits over the year. A new pairing starts with a gestation or hatching
+delay. It generates whole juvenile corpses for normal butchering and leaves the
+live animals alone. Existing carcasses spoil as usual if the freezer loses power.
 
-The mod does no work on game ticks or chunk loads. It reads only the local
-zone's animal roster when built or opened. Each opening delivers at most
-32 solid items or fills one compatible vessel for each available milk type.
+The collectors estimate production from the animals present at each opening.
+They cannot reconstruct every change between observations. Vanilla harvesting
+still works separately. The milk collector leaves udders alone and follows the
+vanilla dry-up timer. Existing milk collectors gain a tank the next time they
+are opened.
+
+The mod does no work on game ticks or chunk loads. It inspects the local zone
+when built or opened and caps delivery at 32 solid items or eight carcass
+creation attempts per interaction.

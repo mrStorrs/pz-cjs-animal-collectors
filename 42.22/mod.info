@@ -1,6 +1,6 @@
 name=CJS Animal Collectors
 id=cjsAnimalCollectors
-description=Build collectors that gather milk, eggs, and wool from animal zones at half the manual production rate.
+description=Build animal-zone collectors for milk, eggs, wool, feathers, manure, and whole carcasses with a Husbandry yield bonus.
 poster=poster.png
 author=CJ Storrs
 pack=CjsAnimalCollectors

@@ -8,6 +8,14 @@ module CjsAnimalCollectors
             entityStyle = ES_CjsMilkCollector,
             uiEnabled = false,
         }
+        component FluidContainer
+        {
+            ContainerName = MilkTank,
+            Capacity = 40.0,
+            InitialPercentMin = 0.0,
+            InitialPercentMax = 0.0,
+            InputLocked = true,
+        }
         component SpriteConfig
         {
             OnCreate = CjsAnimalCollectorBuild.milk,
@@ -112,4 +120,81 @@ module CjsAnimalCollectors
             }
         }
     }
+
+    entity ByproductCollector
+    {
+        component UiConfig
+        {
+            xuiSkin = default,
+            entityStyle = ES_CjsByproductCollector,
+            uiEnabled = false,
+        }
+        component SpriteConfig
+        {
+            OnCreate = CjsAnimalCollectorBuild.byproducts,
+            face S
+            {
+                layer
+                {
+                    row = cjs_animal_collectors_01_3,
+                }
+            }
+        }
+        component CraftRecipe
+        {
+            timedAction = BuildWoodenStructureMedium,
+            time = 100,
+            SkillRequired = Woodwork:3,
+            xpAward = Woodwork:15,
+            category = Farming,
+            Tags = Carpentry,
+            Tooltip = Tooltip_CjsByproductCollector,
+            inputs
+            {
+                item 1 tags[base:hammer] mode:keep flags[Prop1;MayDegradeVeryLight],
+                item 5 [Base.Plank],
+                item 5 [Base.Nails],
+                item 1 [Base.Twine],
+            }
+        }
+    }
+
+    entity CarcassFreezer
+    {
+        component UiConfig
+        {
+            xuiSkin = default,
+            entityStyle = ES_CjsCarcassFreezer,
+            uiEnabled = false,
+        }
+        component SpriteConfig
+        {
+            OnCreate = CjsAnimalCollectorBuild.carcass,
+            face E
+            {
+                layer
+                {
+                    row = cjs_animal_collectors_01_4,
+                }
+            }
+        }
+        component CraftRecipe
+        {
+            timedAction = BuildMetalStructureMedium,
+            time = 100,
+            SkillRequired = MetalWelding:4,
+            xpAward = MetalWelding:15,
+            category = Farming,
+            Tags = Welding,
+            Tooltip = Tooltip_CjsCarcassFreezer,
+            inputs
+            {
+                item 4 [Base.BlowTorch] flags[DontRecordInput],
+                item 4 [Base.SheetMetal],
+                item 2 [Base.ElectronicsScrap],
+                item 6 [Base.WeldingRods] flags[DontRecordInput],
+            }
+        }
+    }
+
 }

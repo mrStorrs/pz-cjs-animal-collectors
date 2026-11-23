@@ -1,5 +1,7 @@
 {
-    "Tooltip_CjsMilkCollector": "Collects milk at half the estimated manual rate. Place inside an animal zone and bring a suitable fluid container.",
+    "Tooltip_CjsMilkCollector": "Stores milk in a 40 L tank. Open to catch up and transfer milk.",
     "Tooltip_CjsEggCollector": "Collects unfertilized eggs at half the estimated manual rate. Place inside an animal zone.",
-    "Tooltip_CjsWoolCollector": "Collects wool at half the estimated manual rate. Place inside an animal zone."
+    "Tooltip_CjsWoolCollector": "Collects wool at half the estimated manual rate. Place inside an animal zone.",
+    "Tooltip_CjsByproductCollector": "Collects feathers and manure from animals in the zone.",
+    "Tooltip_CjsCarcassFreezer": "Stores whole offspring carcasses from eligible breeding pairs. Requires electricity to freeze."
 }

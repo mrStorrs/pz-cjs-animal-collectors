@@ -4,9 +4,12 @@
     "ContextMenu_CjsAnimalCollectors_Wool": "Open wool collector",
     "ContextMenu_CjsAnimalCollectors_NoZone": "This collector needs to be inside an animal zone.",
     "ContextMenu_CjsAnimalCollectors_Occupied": "A collector of this type is already active in this zone.",
-    "ContextMenu_CjsAnimalCollectors_TookMilk": "Collected %1 L of milk.",
     "ContextMenu_CjsAnimalCollectors_TookItems": "Collected %1 items.",
-    "ContextMenu_CjsAnimalCollectors_NeedVessel": "Bring an empty or compatible milk container.",
     "ContextMenu_CjsAnimalCollectors_NeedSpace": "Make some space in your inventory.",
-    "ContextMenu_CjsAnimalCollectors_Empty": "Nothing is ready to collect yet."
+    "ContextMenu_CjsAnimalCollectors_Empty": "Nothing is ready to collect yet.",
+    "ContextMenu_CjsAnimalCollectors_Byproducts": "Open feather and manure collector",
+    "ContextMenu_CjsAnimalCollectors_Carcass": "Restock carcass freezer",
+    "ContextMenu_CjsAnimalCollectors_CarcassesStored": "Added %1 carcasses to the freezer.",
+    "ContextMenu_CjsAnimalCollectors_FreezerWaiting": "No carcasses ready or the freezer is full.",
+    "ContextMenu_CjsAnimalCollectors_MilkTank": "Milk tank: %1 / %2 L."
 }

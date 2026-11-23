@@ -1,6 +1,8 @@
 local Collectors = require "CjsAnimalCollectors"
+local Carcasses = require "CjsAnimalCollectorsCarcasses"
 
-local efficiency = 0.5
+local baseEfficiency = 0.5
+local tankCapacity = 40
 local solidBatchSize = 32
 local monthLengths = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31}
 
@@ -9,6 +11,16 @@ local function production(animal, kind)
     if kind == "milk" then
         if animal:canBeMilked() and data:canHaveMilk() then
             return animal:getBreed():getMilkType(), data:getMilkInc()
+        end
+    elseif kind == "feathers" then
+        return animal:getFeatherItem(), 0.01
+    elseif kind == "manure" then
+        local definition = AnimalDefinitions.animals[animal:getAnimalType()]
+        if definition and definition.dung then
+            local chance = math.min(1, ((definition.dungChancePerDay or 50) + 1) / 100)
+            local item = definition.dung
+            if not string.find(item, ".", 1, true) then item = "Base." .. item end
+            return item, chance * 0.61 / 24
         end
     elseif kind == "wool" then
         if animal:canBeSheared() then
@@ -68,9 +80,7 @@ local function getRegistration(object, state, zone)
     return true
 end
 
-local function sampleAnimal(state, animal, zoneId, now, calendar, opening)
-    if animal:isDead() or animal:isWild() or animal:isOnHook() or animal:getVehicle() then return end
-    local kind = state.kind
+local function sampleAnimal(state, animal, zoneId, now, calendar, efficiency, kind)
     local key = Collectors.key .. kind
     local modData = animal:getModData()
     local previous = modData[key]
@@ -78,7 +88,7 @@ local function sampleAnimal(state, animal, zoneId, now, calendar, opening)
         and type(previous.hour) == "number" and previous.hour <= now and previous.hour >= state.placed
     local item, rate, season = production(animal, kind)
     local phase = season and seasonalClock(calendar, season)
-    if opening and continuing and type(previous.rate) == "number" and previous.rate > 0
+    if efficiency > 0 and continuing and type(previous.rate) == "number" and previous.rate > 0
         and type(previous.item) == "string" then
         local elapsed = 0
         local effectiveRate = previous.rate
@@ -106,41 +116,84 @@ local function sampleAnimal(state, animal, zoneId, now, calendar, opening)
     end
 end
 
-local function sample(state, zone, now, opening)
+local function eligible(animal)
+    return not animal:isDead() and not animal:isWild() and not animal:isOnHook() and not animal:getVehicle()
+end
+
+local function sample(state, zone, now, efficiency)
     local zoneId = zone:getId()
     local animals = zone:getAnimalsInZone():iterator()
-    local calendar = state.kind == "eggs" and getGameTime():getCalender()
-    local seen = calendar and {}
+    local kind = state.kind
+    local needsHutches = kind == "eggs" or kind == "carcass"
+    local calendar = kind == "eggs" and getGameTime():getCalender()
+    local seen = needsHutches and {}
+    local breedingAnimals = kind == "carcass" and {}
+
+    local function sampleOne(animal)
+        if breedingAnimals then
+            breedingAnimals[#breedingAnimals + 1] = animal
+        elseif kind == "byproducts" then
+            sampleAnimal(state, animal, zoneId, now, nil, efficiency, "feathers")
+            sampleAnimal(state, animal, zoneId, now, nil, efficiency, "manure")
+        else
+            sampleAnimal(state, animal, zoneId, now, calendar, efficiency, kind)
+        end
+    end
+
     while animals:hasNext() do
         local animal = animals:next()
-        if animal:getDZone() == zone then
+        if animal:getDZone() == zone and eligible(animal) then
             if seen then seen[animal] = true end
-            sampleAnimal(state, animal, zoneId, now, calendar, opening)
+            sampleOne(animal)
         end
     end
-    if not seen then return end
-    local hutches = zone:getHutchs()
-    if hutches:isEmpty() then return end
-    local inside = ArrayList.new()
-    for index = 0, hutches:size() - 1 do
-        local hutch = hutches:get(index)
-        local square = hutch:getSquare()
-        if square and Collectors.zoneAt(square) == zone then
-            inside:addAll(hutch:getAnimalInside():values())
+    if needsHutches then
+        local hutches = zone:getHutchs()
+        if not hutches:isEmpty() then
+            local inside = ArrayList.new()
+            for index = 0, hutches:size() - 1 do
+                local hutch = hutches:get(index)
+                local square = hutch:getSquare()
+                if square and Collectors.zoneAt(square) == zone then
+                    inside:addAll(hutch:getAnimalInside():values())
+                end
+            end
+            for index = 0, inside:size() - 1 do
+                local animal = inside:get(index)
+                if not seen[animal] and eligible(animal) then
+                    seen[animal] = true
+                    sampleOne(animal)
+                end
+            end
         end
     end
-    for index = 0, inside:size() - 1 do
-        local animal = inside:get(index)
-        if not seen[animal] then
-            seen[animal] = true
-            sampleAnimal(state, animal, zoneId, now, calendar, opening)
-        end
+    if breedingAnimals then Carcasses.sample(state, breedingAnimals, now, efficiency) end
+end
+
+local function milkTank(object)
+    local tank = object:getFluidContainer()
+    if not tank then
+        -- Collectors already in a save predate the scripted fluid component.
+        tank = ComponentType.FluidContainer:CreateComponent()
+        tank:setCapacity(tankCapacity)
+        tank:setContainerName("MilkTank")
+        tank:setInputLocked(true)
+        GameEntityFactory.AddComponent(object, true, tank)
     end
+    return tank
 end
 
 local function create(params, kind)
     local object = params.thumpable
     local square = object:getSquare()
+    if kind == "carcass" then
+        object:setIsContainer(true)
+        local freezer = object:getContainer()
+        freezer:setType("freezer")
+        freezer:setCapacity(100)
+    elseif kind == "milk" then
+        milkTank(object)
+    end
     local state = {
         kind = kind,
         placed = getGameTime():getWorldAgeHours(),
@@ -150,7 +203,7 @@ local function create(params, kind)
     local zone = Collectors.zoneAt(square)
     if zone and getRegistration(object, state, zone) then
         state.zone = zone:getId()
-        sample(state, zone, state.placed, false)
+        sample(state, zone, state.placed, 0)
     end
 end
 
@@ -158,17 +211,22 @@ CjsAnimalCollectorBuild = {}
 function CjsAnimalCollectorBuild.milk(params) create(params, "milk") end
 function CjsAnimalCollectorBuild.eggs(params) create(params, "eggs") end
 function CjsAnimalCollectorBuild.wool(params) create(params, "wool") end
+function CjsAnimalCollectorBuild.byproducts(params) create(params, "byproducts") end
+function CjsAnimalCollectorBuild.carcass(params) create(params, "carcass") end
 
-local function takeMilk(inventory, milkType, quantity)
-    if quantity < 0.01 then return 0 end
-    local item = inventory:getFirstAvailableFluidContainer(milkType)
-    if not item then return 0 end
-    local fluid = item:getFluidContainer()
-    local before = fluid:getAmount()
-    local amount = math.min(quantity, fluid:getCapacity() - before)
-    if amount <= 0 then return 0 end
-    fluid:addFluid(milkType, amount)
-    return math.min(quantity, math.max(0, fluid:getAmount() - before))
+local function storeMilk(player, object, state)
+    local tank = milkTank(object)
+    tank:setInputLocked(false)
+    for milkType, quantity in pairs(state.stock) do
+        if quantity > 0 and not tank:isFull() then
+            tank:addFluid(milkType, quantity)
+        end
+    end
+    tank:setInputLocked(true)
+    state.stock = {}
+    player:Say(getText("ContextMenu_CjsAnimalCollectors_MilkTank",
+        string.format("%.2f", tank:getAmount()), tank:getCapacity()))
+    return tank
 end
 
 local function takeItems(player, inventory, itemType, count)
@@ -206,40 +264,39 @@ function Collectors.open(player, object)
         return
     end
     if state.zone == zone:getId() then
-        sample(state, zone, now, true)
+        sample(state, zone, now, baseEfficiency * (1 + player:getPerkLevel(Perks.Husbandry) * 0.02))
     else
         state.zone = zone:getId()
         state.placed = now
-        sample(state, zone, now, false)
+        sample(state, zone, now, 0)
+    end
+
+    if state.kind == "milk" then return storeMilk(player, object, state) end
+    if state.kind == "carcass" then
+        local added = Carcasses.store(player, object, state.stock)
+        if added > 0 then
+            player:Say(getText("ContextMenu_CjsAnimalCollectors_CarcassesStored", added))
+        else
+            player:Say(getText("ContextMenu_CjsAnimalCollectors_FreezerWaiting"))
+        end
+        return
     end
 
     local inventory = player:getInventory()
     local taken = 0
     local ready = false
-    local milk = state.kind == "milk"
     for item, quantity in pairs(state.stock) do
-        local amount = 0
-        if milk then
-            ready = ready or quantity >= 0.01
-            amount = takeMilk(inventory, item, quantity)
-        else
-            local whole = math.floor(quantity + 1e-9)
-            ready = ready or whole >= 1
-            amount = takeItems(player, inventory, item, math.min(whole, solidBatchSize - taken))
-        end
+        local whole = math.floor(quantity + 1e-9)
+        ready = ready or whole >= 1
+        local amount = takeItems(player, inventory, item, math.min(whole, solidBatchSize - taken))
         state.stock[item] = math.max(0, quantity - amount)
         taken = taken + amount
     end
 
     if taken > 0 then
-        if milk then
-            player:Say(getText("ContextMenu_CjsAnimalCollectors_TookMilk", string.format("%.2f", taken)))
-        else
-            player:Say(getText("ContextMenu_CjsAnimalCollectors_TookItems", taken))
-        end
+        player:Say(getText("ContextMenu_CjsAnimalCollectors_TookItems", taken))
     elseif ready then
-        player:Say(getText(milk and "ContextMenu_CjsAnimalCollectors_NeedVessel"
-            or "ContextMenu_CjsAnimalCollectors_NeedSpace"))
+        player:Say(getText("ContextMenu_CjsAnimalCollectors_NeedSpace"))
     else
         player:Say(getText("ContextMenu_CjsAnimalCollectors_Empty"))
     end

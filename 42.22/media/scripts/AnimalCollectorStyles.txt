@@ -22,5 +22,19 @@ module Base
             DisplayName = Wool Collector,
             Icon = Build_CrateWood,
         }
+
+        entity ES_CjsByproductCollector
+        {
+            LuaWindowClass = ISEntityWindow,
+            DisplayName = Feather and Manure Collector,
+            Icon = Build_CrateWood,
+        }
+
+        entity ES_CjsCarcassFreezer
+        {
+            LuaWindowClass = ISEntityWindow,
+            DisplayName = Carcass Freezer,
+            Icon = Build_CrateMetal,
+        }
     }
 }

@@ -13,8 +13,9 @@ function OpenCollector:isValid()
 end
 
 function OpenCollector:perform()
-    Collectors.open(self.character, self.machine)
+    local tank = Collectors.open(self.character, self.machine)
     ISBaseTimedAction.perform(self)
+    if tank then ISFluidContainerMenu.transferFluids(self.character, tank) end
 end
 
 function OpenCollector:new(player, machine)

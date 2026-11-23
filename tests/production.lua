@@ -2,6 +2,7 @@ local root = arg[1] or "42.22/media/lua"
 local loadModule = require
 package.path = root .. "/shared/?.lua;" .. package.path
 local Collectors = loadModule "CjsAnimalCollectors"
+loadModule "CjsAnimalCollectorsCarcasses"
 package, next = nil, nil
 
 local hour, month, day = 100, 1, 1
@@ -57,7 +58,8 @@ function getText(key) return key end
 function instanceItem(itemType) return itemType end
 
 AnimalDefinitions = {animals = {
-    hen = {eggType = "Base.Egg"},
+    hen = {eggType = "Base.Egg", dung = "Dung_Chicken"},
+    cow = {dung = "Base.Dung_Cow", dungChancePerDay = 70},
     turkeyhen = {eggType = "Base.TurkeyEgg", minClutchSize = 9, maxClutchSize = 16, layEggPeriodStart = 5},
 }}
 local function animal(kind)
@@ -85,11 +87,28 @@ local function animal(kind)
     function result:canBeSheared() return kind == "sheep" end
     function result:getAnimalType() return kind end
     function result:getUsedGene() return nil end
-    function result:getEggsPerDay() return AnimalDefinitions.animals[kind] and 1 or 0 end
+    function result:getFeatherItem() return kind == "hen" and "Base.ChickenFeather" or nil end
+    function result:getEggsPerDay()
+        local definition = AnimalDefinitions.animals[kind]
+        return definition and definition.eggType and 1 or 0
+    end
     return result
 end
 
 dofile(root .. "/shared/CjsAnimalCollectorsProduction.lua")
+local function fluidTank()
+    local tank = {amount = 0, capacity = 40, locked = true}
+    function tank:getCapacity() return self.capacity end
+    function tank:getAmount() return self.amount end
+    function tank:isFull() return self.amount >= self.capacity end
+    function tank:setInputLocked(locked) self.locked = locked end
+    function tank:addFluid(kind, amount)
+        assert(not self.locked and kind == "CowMilk")
+        self.amount = math.min(self.amount + amount, self.capacity)
+    end
+    return tank
+end
+
 local function build(kind, x, zoneAtSquare)
     local objects = {}
     local square = {
@@ -101,10 +120,12 @@ local function build(kind, x, zoneAtSquare)
     }
     squares[x] = square
     local modData = {}
+    local tank = kind == "milk" and fluidTank()
     local object = {
         getModData = function() return modData end,
         hasModData = function() return true end,
         getSquare = function() return square end,
+        getFluidContainer = function() return tank end,
     }
     objects[1] = object
     CjsAnimalCollectorBuild[kind]({thumpable = object})
@@ -113,10 +134,6 @@ end
 
 local contents = {}
 local capacity, carried = 0, 0
-local vessel = {amount = 0}
-function vessel:getCapacity() return 1 end
-function vessel:getAmount() return self.amount end
-function vessel:addFluid(_, amount) self.amount = self.amount + amount end
 local inventory = {
     hasRoomFor = function() return carried < capacity end,
     AddItem = function(_, item)
@@ -124,12 +141,11 @@ local inventory = {
         carried = carried + 1
         return item
     end,
-    getFirstAvailableFluidContainer = function(_, milkType)
-        assert(milkType == "CowMilk")
-        if vessel.amount < 1 then return {getFluidContainer = function() return vessel end} end
-    end,
+
 }
+Perks = {Husbandry = "Husbandry"}
 local player = {
+    getPerkLevel = function(self) return self.skill or 0 end,
     getInventory = function() return inventory end,
     Say = function(self, text) self.message = text end,
 }
@@ -173,19 +189,28 @@ zone.animals = {cow, ewe, turkey}
 local milk, milkState = build("milk", 3, zone)
 local wool, woolState = build("wool", 4, zone)
 hour = 264
+local tank = Collectors.open(player, milk)
+assert(tank.amount == 4 and not milkState.stock.CowMilk and tank.locked)
 Collectors.open(player, milk)
-assert(vessel.amount == 1 and milkState.stock.CowMilk == 3)
+assert(tank.amount == 4)
+tank.amount = 39
+milkState.stock.CowMilk = 700
 Collectors.open(player, milk)
-assert(milkState.stock.CowMilk == 3)
-vessel.amount = 0
+assert(tank.amount == 40 and not milkState.stock.CowMilk)
+tank.amount = 0
 Collectors.open(player, milk)
-assert(vessel.amount == 1 and milkState.stock.CowMilk == 2)
+assert(tank.amount == 0)
+player.skill = 10
+hour = 274
+Collectors.open(player, milk)
+assert(math.abs(tank.amount - 2.4) < 1e-9)
+player.skill = 0
 Collectors.open(player, wool)
-assert(contents["Base.WoolRaw"] == 2 and woolState.stock["Base.WoolRaw"] == 0.5)
-hour = 266
+assert(contents["Base.WoolRaw"] == 3 and woolState.stock["Base.WoolRaw"] == 0.75)
+hour = 276
 cow.dead = true
 Collectors.open(player, milk)
-assert(milkState.stock.CowMilk == 2)
+assert(math.abs(tank.amount - 2.4) < 1e-9)
 cow.dead = false
 
 month, day = 4, 30
@@ -197,22 +222,33 @@ hour, month, day = 1050, 6, 1
 Collectors.open(player, spare)
 assert(contents["Base.TurkeyEgg"] == 8)
 Collectors.open(player, wool)
-assert(contents["Base.WoolRaw"] == 34)
+assert(contents["Base.WoolRaw"] == 35)
 assert(woolState.stock["Base.WoolRaw"] > 0)
 
 local newcomer = animal("cow")
 zone.animals = {newcomer}
 Collectors.open(player, milk)
-local existingMilk = milkState.stock.CowMilk
+tank.amount = 0
 hour = hour + 30 * 24
 newcomer.activeMilk = false
 newcomer.hoursSinceMilking = 30 * 24
 Collectors.open(player, milk)
-assert(math.abs(milkState.stock.CowMilk - existingMilk - 21 * 24 * 0.2) < 1e-9)
+assert(tank.amount == 40 and not milkState.stock.CowMilk)
 Collectors.open(player, milk)
-assert(math.abs(milkState.stock.CowMilk - existingMilk - 21 * 24 * 0.2) < 1e-9)
+assert(tank.amount == 40 and not milkState.stock.CowMilk)
+
+hen.zone = zone
+zone.animals = {hen, newcomer}
+local byproducts, byproductState = build("byproducts", 6, zone)
+hour = hour + 240
+Collectors.open(player, byproducts)
+assert(contents["Base.ChickenFeather"] == 1 and contents["Base.Dung_Chicken"] == 1 and contents["Base.Dung_Cow"] == 2)
+assert(math.abs(byproductState.stock["Base.ChickenFeather"] - 0.2) < 1e-9)
+assert(math.abs(byproductState.stock["Base.Dung_Chicken"] - 0.5555) < 1e-9)
+Collectors.open(player, byproducts)
+assert(contents["Base.ChickenFeather"] == 1 and contents["Base.Dung_Chicken"] == 1 and contents["Base.Dung_Cow"] == 2)
 
 local outside = build("milk", 5)
 Collectors.open(player, outside)
 assert(player.message == "ContextMenu_CjsAnimalCollectors_NoZone")
-print("Collector catch-up, hutch, fractional yields, capacity, duplicate machines, and seasonal tests passed")
+print("Collector catch-up, hutch, fractional yields, capacity, duplicate machines, seasonality, and byproducts passed")
