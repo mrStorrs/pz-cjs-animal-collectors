@@ -264,18 +264,30 @@ assert(tank.amount == 40 and not milkState.stock.CowMilk)
 hen.zone = zone
 zone.animals = {hen, newcomer}
 local byproducts, byproductState = build("byproducts", 6, zone)
+local manure = registry.CjsAnimalCollectorsManure[zone.id]
+assert(manure.x == 6 and type(manure.drops) == "table")
+manure.drops = {["Base.Dung_Cow"] = 5, ["Base.Dung_Pig"] = 3}
 hour = hour + 240
 Collectors.open(player, byproducts)
-assert(contents["Base.ChickenFeather"] == 1 and contents["Base.Dung_Chicken"] == 1 and contents["Base.Dung_Cow"] == 2)
+assert(contents["Base.ChickenFeather"] == 1 and contents["Base.Dung_Cow"] == 2 and contents["Base.Dung_Pig"] == 1)
 assert(math.abs(byproductState.stock["Base.ChickenFeather"] - 0.8) < 1e-9)
-assert(math.abs(byproductState.stock["Base.Dung_Chicken"] - 0.5555) < 1e-9)
+assert(byproductState.stock["Base.Dung_Cow"] == 0.5 and byproductState.stock["Base.Dung_Pig"] == 0.5)
 Collectors.open(player, byproducts)
-assert(contents["Base.ChickenFeather"] == 1 and contents["Base.Dung_Chicken"] == 1 and contents["Base.Dung_Cow"] == 2)
+assert(contents["Base.ChickenFeather"] == 1 and contents["Base.Dung_Cow"] == 2 and contents["Base.Dung_Pig"] == 1)
 player.skill = 10
+manure.drops["Base.Dung_Pig"] = 1
 hour = hour + 240
 Collectors.open(player, byproducts)
 assert(contents["Base.ChickenFeather"] == 4)
 assert(math.abs(byproductState.stock["Base.ChickenFeather"] - 0.08) < 1e-9)
+assert(contents["Base.Dung_Pig"] == 2 and math.abs(byproductState.stock["Base.Dung_Pig"] - 0.2) < 1e-9)
+assert(contents["Base.Dung_Cow"] == 2 and not contents["Base.Dung_Chicken"])
+
+registry.CjsAnimalCollectorsManure[zone.id] = nil
+byproductState.stock["Base.Dung_Cow"] = 1.5
+Collectors.open(player, byproducts)
+assert(registry.CjsAnimalCollectorsManure[zone.id].x == 6)
+assert(contents["Base.Dung_Cow"] == 3 and byproductState.stock["Base.Dung_Cow"] == 0.5)
 
 local outside = build("milk", 5)
 Collectors.open(player, outside)

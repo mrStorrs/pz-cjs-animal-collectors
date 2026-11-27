@@ -11,14 +11,6 @@ local function production(animal, kind)
     local data = animal:getData()
     if kind == "feathers" then
         return animal:getFeatherItem(), 0.01
-    elseif kind == "manure" then
-        local definition = AnimalDefinitions.animals[animal:getAnimalType()]
-        if definition and definition.dung then
-            local chance = math.min(1, ((definition.dungChancePerDay or 50) + 1) / 100)
-            local item = definition.dung
-            if not string.find(item, ".", 1, true) then item = "Base." .. item end
-            return item, chance * 0.61 / 24
-        end
     elseif kind == "wool" then
         if animal:canBeSheared() then
             return animal:getBreed():getWoolType(), data:getWoolInc()
@@ -125,7 +117,6 @@ local function sample(state, zone, now, efficiency)
     local function sampleOne(animal)
         if kind == "byproducts" then
             sampleAnimal(state, animal, zoneId, now, nil, featherEfficiency, "feathers")
-            sampleAnimal(state, animal, zoneId, now, nil, efficiency, "manure")
         else
             sampleAnimal(state, animal, zoneId, now, calendar, efficiency, kind)
         end
@@ -174,6 +165,7 @@ local function milkTank(object)
 end
 
 local milkRegistry = "CjsAnimalCollectorsMilk"
+local manureRegistry = "CjsAnimalCollectorsManure"
 
 local function milkCollector(object, zone)
     local square = object:getSquare()
@@ -188,14 +180,46 @@ local function milkCollector(object, zone)
     return record
 end
 
-local function removeMilkCollector(object, state)
-    local zones = ModData.get(milkRegistry)
+local function removeCollectorRecord(object, state, registry)
+    local zones = ModData.get(registry)
     local square = object:getSquare()
     local record = zones and zones[state.zone]
     if square and type(record) == "table" and record.x == square:getX()
         and record.y == square:getY() and record.z == square:getZ() then
         zones[state.zone] = nil
     end
+end
+
+local function manureCollector(object, zone)
+    local square = object:getSquare()
+    local zones = ModData.getOrCreate(manureRegistry)
+    local id = zone:getId()
+    local record = zones[id]
+    if type(record) ~= "table" or record.x ~= square:getX()
+        or record.y ~= square:getY() or record.z ~= square:getZ() then
+        record = {x = square:getX(), y = square:getY(), z = square:getZ(), drops = {}}
+        zones[id] = record
+    end
+    return record
+end
+
+local function collectManure(object, state, zone, efficiency)
+    local record = manureCollector(object, zone)
+    if type(record.drops) ~= "table" then
+        print("[CJS Animal Collectors] Invalid saved manure record for zone " .. tostring(zone:getId()))
+        return
+    end
+    for item, count in pairs(record.drops) do
+        if type(item) ~= "string" or type(count) ~= "number" or count ~= count
+            or count < 0 or count == math.huge then
+            print("[CJS Animal Collectors] Invalid saved manure quantity for zone " .. tostring(zone:getId()))
+            return
+        end
+    end
+    for item, count in pairs(record.drops) do
+        state.stock[item] = (state.stock[item] or 0) + count * efficiency
+    end
+    record.drops = {}
 end
 
 local function create(params, kind)
@@ -221,6 +245,7 @@ local function create(params, kind)
         if kind == "milk" then
             milkCollector(object, zone)
         elseif kind ~= "carcass" then
+            if kind == "byproducts" then manureCollector(object, zone) end
             sample(state, zone, state.placed, 0)
         end
     end
@@ -284,7 +309,7 @@ function Collectors.open(player, object)
     end
     local efficiency = baseEfficiency + player:getPerkLevel(Perks.Husbandry) * 0.02
     if state.kind == "milk" then
-        if state.zone ~= zone:getId() then removeMilkCollector(object, state) end
+        if state.zone ~= zone:getId() then removeCollectorRecord(object, state, milkRegistry) end
         state.zone = zone:getId()
         if CjsAnimalCollectorsBridge and CjsAnimalCollectorsBridge.available() then
             local record = milkCollector(object, zone)
@@ -328,7 +353,12 @@ function Collectors.open(player, object)
         return
     end
 
-    if state.zone == zone:getId() then
+    local sameZone = state.zone == zone:getId()
+    if state.kind == "byproducts" then
+        if not sameZone then removeCollectorRecord(object, state, manureRegistry) end
+        collectManure(object, state, zone, efficiency)
+    end
+    if sameZone then
         sample(state, zone, now, efficiency)
     else
         state.zone = zone:getId()
@@ -399,7 +429,9 @@ if Events then
         if state.kind == "carcass" then
             Carcasses.remove(object, state)
         elseif state.kind == "milk" then
-            removeMilkCollector(object, state)
+            removeCollectorRecord(object, state, milkRegistry)
+        elseif state.kind == "byproducts" then
+            removeCollectorRecord(object, state, manureRegistry)
         end
     end)
 end

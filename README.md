@@ -9,7 +9,7 @@ One machine of each type can operate per zone.
 | Milk Collector | A 40 L tank of milk drawn from the animals. Opening fills the tank and brings up the vanilla fluid transfer panel. Milk from different species in one tank mixes. Any new milk above the tank's capacity is lost. |
 | Egg Collector | Unfertilized eggs, including from birds inside a hutch. |
 | Wool Collector | Raw wool. |
-| Feather and Manure Collector | Feathers and manure at the animals' expected drop rates. |
+| Feather and Manure Collector | Estimated feather output and a share of the manure produced in its zone. |
 | Meat Collector | Full-grown animal carcasses in a freezer. Enable **Butchering** in the Neat controls and use **Restock freezer** when animals reach full size. The freezer needs power to keep carcasses frozen. It holds up to 32 items or 100 weight, with room for one oversized carcass when empty. |
 
 The first production sample is taken at construction. For new animals or a new
@@ -35,7 +35,7 @@ updating. Previously earned carcass credit redeems as adults. Carcasses already
 placed in the freezer retain their original age and size.
 
 ZombieBuddy and NeatUI Framework are required. Approve the collector's Java
-module at startup to enable butchering and automatic milking.
+module at startup to enable butchering, automatic milking, and manure collection.
 
 The milk collector drains real udders during vanilla's hourly milk update,
 including when the game catches up an unloaded pen. It keeps the regular
@@ -45,8 +45,14 @@ the udder. The collector skips mothers with nursing young. Open an existing
 collector once after upgrading to start automatic milking and attach a tank
 if it does not already have one.
 
-Eggs, wool, feathers and manure use an estimate based on the animals present at
-each opening and have their own vanilla harvesting paths.
+The manure collector catches future natural manure drops in its own zone,
+including during the game's unloaded-pen catch-up. Opening credits the usual
+50–70% share to the collector and retains fractions between openings. The
+rest is discarded. Open an existing collector once after upgrading to
+register it. Manure already on the ground can still be picked up manually.
+
+Eggs, wool and feathers use an estimate based on the animals present at each
+opening and have their own vanilla harvesting paths.
 
 The collectors use no periodic scans. The freezer intercepts the native
 birth and hatch calls and creates at most eight carcasses per restock. The

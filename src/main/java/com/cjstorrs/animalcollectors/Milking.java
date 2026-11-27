@@ -72,7 +72,12 @@ public final class Milking {
         @Patch.OnExit
         public static void exit(@Patch.Argument(0) DesignationZoneAnimal zone, @Patch.Argument(1) boolean sync) {
             if (GameClient.client || GameServer.server) return;
-            var zones = GlobalModData.instance.get(STORE);
+            pruneRemovedZones(STORE);
+            pruneRemovedZones(Manure.STORE);
+        }
+
+        public static void pruneRemovedZones(String store) {
+            var zones = GlobalModData.instance.get(store);
             if (zones == null) return;
             // Vanilla removes connected pens together, and animals can briefly retain their old zone.
             var records = zones.iterator();
