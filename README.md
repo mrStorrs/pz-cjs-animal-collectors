@@ -10,7 +10,7 @@ One machine of each type can operate per zone.
 | Egg Collector | Unfertilized eggs, including from birds inside a hutch. |
 | Wool Collector | Raw wool. |
 | Feather and Manure Collector | Feathers and manure at the animals' expected drop rates. |
-| Carcass Freezer | Whole young animal carcasses in a normal freezer inventory. Open the Neat controls, enable **Butchering**, then use **Restock freezer** to move recorded output into storage. The freezer stops adding carcasses at 32 items or the vanilla 100-weight limit. It needs electricity to keep its contents frozen. |
+| Meat Collector | Full-grown animal carcasses in a freezer. Enable **Butchering** in the Neat controls and use **Restock freezer** when animals reach full size. The freezer needs power to keep carcasses frozen. It holds up to 32 items or 100 weight, with room for one oversized carcass when empty. |
 
 The first production sample is taken at construction. For new animals or a new
 zone, the first opening establishes a baseline. Later openings calculate the
@@ -18,15 +18,20 @@ elapsed game time at half the estimated manual rate and retain fractional yield
 for solid goods. Each Husbandry level adds 2 percentage points to the opener's
 efficiency, from 50% at level 0 to 70% at level 10.
 
-Butchering mode defaults to off. When enabled, the freezer redirects the
-zone's actual vanilla livestock births and eggs that hatch on the ground,
-in hutches, or in stationary containers to carcass output. More females can contribute more births if
-vanilla breeding succeeds. The mod uses vanilla litter sizes and incubation.
-Pregnancies, fertility, and lactation still follow the game. When the pen is
-unloaded, outcomes queue when the game next processes the birth or hatch. Turning the
-mode off or removing the freezer restores live births. Eggs carried by a player or vehicle follow their usual behavior. The mode is saved per zone, and the
-freezer's restock action pays the operator's normal collection efficiency
-from the recorded offspring.
+Butchering mode defaults to off. When enabled, the Meat Collector diverts the
+zone's vanilla births and eligible hatches to saved growth batches. More females
+can contribute more offspring if breeding succeeds. The growth timer uses each
+species' base juvenile and adult growth durations, assuming healthy growth.
+The collector uses each species' female adult form to keep one yield pool per breed.
+Restocking credits adults at the operator's current collection efficiency.
+Growth time elapses while the pen is unloaded, starting when the game processes
+the birth or hatch. Turning Butchering off restores live births and lets existing
+batches finish. Removing the collector clears its queued batches. Eggs carried
+by a player or vehicle follow their usual behavior.
+
+Old recorded births without timestamps start growing on the first restock after
+updating. Previously earned carcass credit redeems as adults. Carcasses already
+placed in the freezer retain their original age and size.
 
 ZombieBuddy and NeatUI Framework are required. Approve the collector's Java
 module at startup to enable butchering and automatic milking.

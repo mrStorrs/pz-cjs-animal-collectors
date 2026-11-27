@@ -316,7 +316,7 @@ function Collectors.open(player, object)
     if state.kind == "carcass" then
         if state.zone ~= zone:getId() then Carcasses.remove(object, state) end
         state.zone = zone:getId()
-        Carcasses.accrue(Carcasses.policy(zone, object), state.stock, efficiency)
+        Carcasses.accrue(Carcasses.policy(zone, object), state.stock, efficiency, now)
         local added = Carcasses.store(player, object, state.stock)
         if added > 0 then
             player:Say(getText("ContextMenu_CjsAnimalCollectors_CarcassesStored", added))

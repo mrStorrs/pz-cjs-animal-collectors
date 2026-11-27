@@ -33,7 +33,7 @@ module Base
         entity ES_CjsCarcassFreezer
         {
             LuaWindowClass = ISEntityWindow,
-            DisplayName = Carcass Freezer,
+            DisplayName = Meat Collector,
             Icon = Build_CrateMetal,
         }
     }

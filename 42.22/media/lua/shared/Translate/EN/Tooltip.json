@@ -3,5 +3,5 @@
     "Tooltip_CjsEggCollector": "Collects unfertilized eggs at half the estimated manual rate. Place inside an animal zone.",
     "Tooltip_CjsWoolCollector": "Collects wool at half the estimated manual rate. Place inside an animal zone.",
     "Tooltip_CjsByproductCollector": "Collects feathers and manure from animals in the zone.",
-    "Tooltip_CjsCarcassFreezer": "Diverts births and hatches in this zone when butchering mode is on. Requires electricity to freeze."
+    "Tooltip_CjsCarcassFreezer": "Raises diverted offspring to full size when butchering mode is on. Requires electricity to freeze."
 }
