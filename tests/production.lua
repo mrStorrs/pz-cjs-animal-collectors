@@ -267,10 +267,15 @@ local byproducts, byproductState = build("byproducts", 6, zone)
 hour = hour + 240
 Collectors.open(player, byproducts)
 assert(contents["Base.ChickenFeather"] == 1 and contents["Base.Dung_Chicken"] == 1 and contents["Base.Dung_Cow"] == 2)
-assert(math.abs(byproductState.stock["Base.ChickenFeather"] - 0.2) < 1e-9)
+assert(math.abs(byproductState.stock["Base.ChickenFeather"] - 0.8) < 1e-9)
 assert(math.abs(byproductState.stock["Base.Dung_Chicken"] - 0.5555) < 1e-9)
 Collectors.open(player, byproducts)
 assert(contents["Base.ChickenFeather"] == 1 and contents["Base.Dung_Chicken"] == 1 and contents["Base.Dung_Cow"] == 2)
+player.skill = 10
+hour = hour + 240
+Collectors.open(player, byproducts)
+assert(contents["Base.ChickenFeather"] == 4)
+assert(math.abs(byproductState.stock["Base.ChickenFeather"] - 0.08) < 1e-9)
 
 local outside = build("milk", 5)
 Collectors.open(player, outside)

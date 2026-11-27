@@ -14,9 +14,10 @@ One machine of each type can operate per zone.
 
 The first production sample is taken at construction. For new animals or a new
 zone, the first opening establishes a baseline. Later openings calculate the
-elapsed game time at half the estimated manual rate and retain fractional yield
-for solid goods. Each Husbandry level adds 2 percentage points to the opener's
-efficiency, from 50% at level 0 to 70% at level 10.
+elapsed game time and retain fractional yield for solid goods. Feathers start
+at 75% of the estimated manual yield. Other outputs start at 50%. Each Husbandry
+level adds 2 percentage points, reaching 95% for feathers and 70% for other
+outputs at level 10.
 
 Butchering mode defaults to off. When enabled, the Meat Collector diverts the
 zone's vanilla births and eligible hatches to saved growth batches. More females

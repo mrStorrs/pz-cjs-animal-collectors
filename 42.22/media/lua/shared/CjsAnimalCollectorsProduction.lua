@@ -2,6 +2,7 @@ local Collectors = require "CjsAnimalCollectors"
 local Carcasses = require "CjsAnimalCollectorsCarcasses"
 
 local baseEfficiency = 0.5
+local featherBaseEfficiency = 0.75
 local tankCapacity = 40
 local solidBatchSize = 32
 local monthLengths = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31}
@@ -116,13 +117,14 @@ local function sample(state, zone, now, efficiency)
     local zoneId = zone:getId()
     local animals = zone:getAnimalsInZone():iterator()
     local kind = state.kind
+    local featherEfficiency = efficiency > 0 and efficiency + (featherBaseEfficiency - baseEfficiency) or 0
     local needsHutches = kind == "eggs"
     local calendar = kind == "eggs" and getGameTime():getCalender()
     local seen = needsHutches and {}
 
     local function sampleOne(animal)
         if kind == "byproducts" then
-            sampleAnimal(state, animal, zoneId, now, nil, efficiency, "feathers")
+            sampleAnimal(state, animal, zoneId, now, nil, featherEfficiency, "feathers")
             sampleAnimal(state, animal, zoneId, now, nil, efficiency, "manure")
         else
             sampleAnimal(state, animal, zoneId, now, calendar, efficiency, kind)
